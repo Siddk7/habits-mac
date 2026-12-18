@@ -359,8 +359,6 @@ body.tab-bulk .today-grid-wrap{display:none}
               <button class="metric-btn" data-metric="w" style="--c:var(--c-w)"><i></i>Weight</button>
               <button class="metric-btn" data-metric="m" style="--c:var(--c-m)"><i></i>Muscle</button>
               <button class="metric-btn" data-metric="bf" style="--c:var(--c-bf)"><i></i>Body fat</button>
-              <button class="top-btn" id="plan-btn" onclick="openPlan()">Link plan chat</button>
-              <button class="config-link" id="plan-edit" onclick="setPlanLink()" style="display:none">change</button>
             </div>
           </div>
           <div class="bulk-legend" id="bulk-legend"></div>
@@ -1048,7 +1046,6 @@ function renderBulk(){
   document.getElementById('bulk-chart-title').textContent=bulkMetric?BULK_META[bulkMetric].label+' vs goal':'Bulk — body metrics';
   document.querySelectorAll('.metric-btn').forEach(function(b){ b.classList.toggle('active',b.dataset.metric===bulkMetric); });
   renderBulkEntries();
-  renderPlanButton();
 }
 function renderBulkStats(list){
   var st=bulkStats(list);
@@ -1093,21 +1090,6 @@ function saveBulkEntry(){
   setMetrics(day,v);
   document.getElementById('bulk-paste').value='';
   renderBulk(); toast('✓ Saved '+fmtDay(day));
-}
-function getPlanUrl(){ return localStorage.getItem('bulk_plan_url')||''; }
-function renderPlanButton(){
-  var u=getPlanUrl();
-  document.getElementById('plan-btn').textContent=u?'Open plan ↗':'Link plan chat';
-  document.getElementById('plan-edit').style.display=u?'':'none';
-}
-function openPlan(){ var u=getPlanUrl(); if(!u){ setPlanLink(); return; } window.open(u,'_blank','noopener'); }
-function setPlanLink(){
-  var u=prompt('Paste the link to your Claude chat with the bulk plan (https://claude.ai/chat/...). Leave empty to remove it.',getPlanUrl());
-  if(u===null) return;
-  u=u.trim();
-  if(u&&!/^https:\/\//.test(u)){ toast('The link must start with https://'); return; }
-  if(u) localStorage.setItem('bulk_plan_url',u); else localStorage.removeItem('bulk_plan_url');
-  renderPlanButton();
 }
 (function initBulk(){
   var paste=document.getElementById('bulk-paste'),date=document.getElementById('bf-date');
@@ -1160,6 +1142,7 @@ async function sync(){
       if(!put.ok)throw new Error(put.status);
     }
     setSyncStatus('ok','Synced '+new Date().toLocaleTimeString());
+    if(typeof afterSync==='function')afterSync(); // app-specific follow-up (the phone mirrors Bulk data to Airtable)
   }catch(e){setSyncStatus('error',syncErrorText(e));}
   finally{syncBusy=false;if(syncAgain){syncAgain=false;sync();}}
 }
